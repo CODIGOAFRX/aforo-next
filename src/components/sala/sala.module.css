@@ -20,6 +20,24 @@
   padding: 24px;
 }
 
+/* Aviso de que no hay tiempo real. Discreto: una línea fina sobre el escenario, con símbolo además
+   del color, que no empuja el foco ni tapa el plano. */
+.sinConexion {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 7px;
+  max-width: 480px;
+  margin: 0 auto 4px;
+  padding: 6px 10px;
+  border: 1px dashed #b9a978;
+  background: #f6f3e7;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #5b5233;
+  text-align: center;
+}
+
 .escenario {
   max-width: 370px;
   margin: 14px auto 29px;

@@ -97,11 +97,15 @@ export function resumenIntentos(intentos: readonly Intento[]): ResumenIntentos {
 
 const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios);
 
-/** «Prueba lanzada: 30 compradores, uno cada 2 segundos.» */
-export function textoPruebaLanzada(configuracion: ConfiguracionPrueba): string {
+/** «Prueba lanzada: 30 compradores, uno cada 2 segundos.» (o «… desde otra pestaña: …»). */
+export function textoPruebaLanzada(
+  configuracion: ConfiguracionPrueba,
+  { desdeOtraPestana = false }: { desdeOtraPestana?: boolean } = {},
+): string {
   const { compradores, intervalo_s } = configuracion;
   const ritmo = intervalo_s === 1 ? "segundo" : `${intervalo_s} segundos`;
-  return `Prueba lanzada: ${compradores} ${plural(compradores, "comprador", "compradores")}, uno cada ${ritmo}.`;
+  const donde = desdeOtraPestana ? " desde otra pestaña" : "";
+  return `Prueba lanzada${donde}: ${compradores} ${plural(compradores, "comprador", "compradores")}, uno cada ${ritmo}.`;
 }
 
 /** Resumen final de una prueba completada, con los asientos que quedan ocupados. */
@@ -113,12 +117,6 @@ export function textoPruebaTerminada(sala: Sala): string {
     ` y ${sinDisponibilidad} ${plural(sinDisponibilidad, "se quedó", "se quedaron")} sin disponibilidad.` +
     ` Asientos ocupados: ${ocupados} de ${TOTAL_ASIENTOS}.`
   );
-}
-
-/** Aviso cuando un comprador se lleva asientos que el visitante tenía elegidos. */
-export function textoAsientosPerdidos(ids: readonly number[]): string {
-  const estado = plural(ids.length, "está libre y sale", "están libres y salen");
-  return `Un comprador se ha adelantado: ${unirEtiquetas(ids)} ya no ${estado} de tu selección.`;
 }
 
 /**

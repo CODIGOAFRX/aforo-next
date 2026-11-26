@@ -116,6 +116,7 @@ export const MENSAJES = {
     "No ha llegado la respuesta del servidor. Comprueba tu conexión y mira la actividad antes de volver a intentarlo.",
   pruebaSinConexion:
     "La prueba ha cumplido sus cinco minutos sin conexión con AFORO. Recarga la página para ver cómo ha terminado.",
+  sinTiempoReal: "Sin conexión en tiempo real: comprobamos la sala cada 5 segundos.",
   reintentandoCompradores:
     "Se ha perdido la conexión con los compradores automáticos. Volvemos a intentarlo en unos segundos…",
 } as const;

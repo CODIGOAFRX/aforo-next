@@ -8,24 +8,27 @@ import {
   TOTAL_ASIENTOS,
   alternarAsiento,
   calcularPlano,
+  cambioConocido,
+  cambioDePrueba,
   depurarSeleccion,
   etiquetaAsiento,
   pruebaEnCurso,
   reservasManualesRestantes,
   textoAsientosPerdidos,
   textoPruebaLanzada,
-  textoPruebaTerminada,
   type Asiento,
   type ConfiguracionPrueba,
   type Resultado,
   type Sala,
 } from "@/lib/dominio";
+import { conectarSala } from "@/lib/supabase/tiempo-real";
 import { ID_PLANO } from "./destino";
 import { PanelCompradores, type MensajePrueba } from "./PanelCompradores";
 import { PlanoAsientos } from "./PlanoAsientos";
 import { TusReservas } from "./TusReservas";
 import { useCompradores } from "./useCompradores";
 import { useRelojServidor } from "./useRelojServidor";
+import { useSalaEnVivo } from "./useSalaEnVivo";
 import styles from "./sala.module.css";
 
 interface Props {
@@ -72,6 +75,10 @@ export function SalaReservas({ inicial, consultar, reservar, lanzar, avanzar, de
   // que lo tenía desaparece (un asiento quitado, un aviso resuelto), para que el foco nunca caiga
   // en <body>.
   const enfoquePendiente = useRef<string | null>(null);
+  // Última sala pintada y cuántas se han pintado: las lecturas de fondo (tiempo real) se comparan
+  // con ellas para no pintar una sala más vieja que la que ya se ve.
+  const salaActual = useRef<Sala | null>(inicial.ok ? inicial.valor : null);
+  const versionSala = useRef(0);
 
   useEffect(() => {
     if (!enfoquePendiente.current) return;
@@ -101,6 +108,8 @@ export function SalaReservas({ inicial, consultar, reservar, lanzar, avanzar, de
    * deja en el vecino de la lista o en el asiento del plano, para que no caiga en <body>.
    */
   function aplicarSala(nueva: Sala): number[] {
+    salaActual.current = nueva;
+    versionSala.current += 1;
     setSala(nueva);
     setErrorCarga(null);
     sincronizar(nueva.ahora);
@@ -125,34 +134,43 @@ export function SalaReservas({ inicial, consultar, reservar, lanzar, avanzar, de
     return previa.filter((id) => !depurada.includes(id));
   }
 
-  /** Respuesta de `avanzar_prueba`: llega sola, al ritmo de la prueba. */
-  function aplicarAvance(nueva: Sala) {
-    const anterior = sala?.prueba;
+  /**
+   * Pinta una sala que llega sin que el visitante haya pulsado nada (la respuesta de un comprador o
+   * una lectura tras un aviso de otra pestaña) y cuenta lo que ha cambiado. Devuelve si había algo
+   * que contar sobre la prueba.
+   */
+  function aplicarSalaQueLlega(nueva: Sala): boolean {
+    const anterior = salaActual.current?.prueba ?? null;
     const quitados = aplicarSala(nueva);
-    const prueba = nueva.prueba;
-
     if (quitados.length > 0) {
       // Si el foco está en el aviso (o en su botón), pasa al aviso nuevo.
       if (enfocado()?.closest("[data-aviso]")) enfoquePendiente.current = "[data-aviso]";
-      setMensaje({ tipo: "aviso", texto: textoAsientosPerdidos(quitados) });
+      setMensaje({
+        tipo: "aviso",
+        texto: textoAsientosPerdidos(quitados, nueva.reservas, new Date(nueva.ahora)),
+      });
     }
+    const aviso = cambioDePrueba(anterior, nueva);
+    if (aviso) setMensajePrueba(aviso);
+    return aviso !== null;
+  }
 
-    if (prueba && anterior?.id === prueba.id && anterior.estado === "EN_CURSO") {
-      if (prueba.estado === "COMPLETADA") {
-        setMensajePrueba({ tipo: "exito", texto: textoPruebaTerminada(nueva) });
-        return;
-      }
-      if (prueba.estado === "DETENIDA") {
-        setMensajePrueba({
-          tipo: "aviso",
-          texto: "La prueba se ha detenido sola al cumplir cinco minutos.",
-        });
-        return;
-      }
-    }
+  /** Respuesta de `avanzar_prueba`: llega sola, al ritmo de la prueba. */
+  function aplicarAvance(nueva: Sala) {
+    if (aplicarSalaQueLlega(nueva)) return;
     // Si había un aviso de reconexión, la primera respuesta buena lo retira.
     setMensajePrueba((actual) => (actual?.tipo === "error" ? null : actual));
   }
+
+  const enVivo = useSalaEnVivo({
+    conectar: conectarSala,
+    consultar,
+    conocido: (cambio) => cambioConocido(salaActual.current, cambio),
+    version: () => versionSala.current,
+    // Sin sala no hay plano que actualizar: el visitante la recupera con «Volver a intentar».
+    activa: sala !== null && !enviando && !enviandoPrueba,
+    alRecibir: (nueva) => void aplicarSalaQueLlega(nueva),
+  });
 
   useCompradores({
     prueba: sala?.prueba ?? null,
@@ -326,6 +344,14 @@ export function SalaReservas({ inicial, consultar, reservar, lanzar, avanzar, de
 
       <div className={styles.reservas}>
         <div id={ID_PLANO} className={styles.recinto}>
+          {/* Aviso discreto: se anuncia sin mover el foco y desaparece al volver la conexión. */}
+          <div role="status" aria-label="Conexión en tiempo real">
+            {enVivo === "desconectado" && (
+              <p className={styles.sinConexion}>
+                <span aria-hidden="true">○</span> {MENSAJES.sinTiempoReal}
+              </p>
+            )}
+          </div>
           <PlanoAsientos plano={plano} seleccion={seleccion} onAlternar={alternar} />
           <p className={styles.pie}>Sala íntima · 6 filas · {TOTAL_ASIENTOS} asientos numerados</p>
         </div>

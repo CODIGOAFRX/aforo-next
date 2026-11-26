@@ -13,6 +13,8 @@ const simulado = vi.hoisted(() => ({
 vi.mock("@/app/acciones", () => simulado);
 // Fuera de Next no hay petición a la que esperar.
 vi.mock("next/server", () => ({ connection: async () => {} }));
+// Las pruebas no abren canales de Realtime.
+vi.mock("@/lib/supabase/tiempo-real", () => ({ conectarSala: () => () => {} }));
 
 import { ID_PLANO } from "./destino";
 import { CargandoSala, SalaServidor } from "./SalaServidor";

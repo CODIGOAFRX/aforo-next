@@ -89,7 +89,7 @@ El orquestador marca cada tarea al aprobarla: `[x]`, con las rondas que ha neces
   al azar quedan asientos sueltos: la media es de unos 50 asientos ocupados de 60. La migración 0001 ya
   está aplicada: cualquier cambio de SQL va en 0002.
 
-### [ ] t06 · Tiempo real entre pestañas
+### [x] t06 · Tiempo real entre pestañas (aprobada en 1 ronda)
 - Suscripción a Supabase Realtime (`postgres_changes` en `reservas` e `intentos`, filtrado por usuario)
   para que otra pestaña vea los cambios al momento. Si se pierde la conexión, sondeo cada 5 s y aviso
   discreto.

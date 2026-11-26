@@ -1,7 +1,28 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MENSAJES, type ConfiguracionPrueba, type Resultado, type Sala } from "@/lib/dominio";
+import {
+  ESPERA_AGRUPAR_MS,
+  INTERVALO_SONDEO_MS,
+  MENSAJES,
+  type ConfiguracionPrueba,
+  type Resultado,
+  type Sala,
+} from "@/lib/dominio";
+import type { OyentesSala } from "@/lib/supabase/tiempo-real";
 import { AHORA_SERVIDOR, intentoDe, reservaDe, salaCon, salaConPrueba } from "@/test/sala-ejemplo";
+
+// Realtime simulado: ninguna prueba abre un canal de verdad. Guarda los oyentes de la sala montada
+// para disparar avisos y cambios de conexión desde la prueba.
+const enVivo = vi.hoisted(() => ({ oyentes: null as OyentesSala | null }));
+vi.mock("@/lib/supabase/tiempo-real", () => ({
+  conectarSala: (oyentes: OyentesSala) => {
+    enVivo.oyentes = oyentes;
+    return () => {
+      enVivo.oyentes = null;
+    };
+  },
+}));
+
 import { ID_PLANO } from "./destino";
 import { SalaReservas } from "./SalaReservas";
 
@@ -582,5 +603,143 @@ describe("SalaReservas · «Saltar a los asientos»", () => {
   it("si la sala no se ha podido leer, el destino es el aviso de error", () => {
     montar({ ok: false, error: MENSAJES.errorInesperado });
     expect(screen.getByRole("alert")).toHaveAttribute("id", ID_PLANO);
+  });
+});
+
+describe("SalaReservas · tiempo real entre pestañas", () => {
+  async function pasar(ms: number) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  function canal(): OyentesSala {
+    if (!enVivo.oyentes) throw new Error("La sala no se ha conectado al tiempo real");
+    return enVivo.oyentes;
+  }
+
+  const avisoConexion = () => screen.getByRole("status", { name: "Conexión en tiempo real" });
+
+  it("cuando otra pestaña reserva, el plano se actualiza y el asiento sale de la selección", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(AHORA_SERVIDOR));
+    const deOtraPestana = reservaDe([14], 300, "TU");
+    const { consultar } = montar(undefined, {
+      consultar: async () => ({ ok: true, valor: salaCon([deOtraPestana]) }),
+    });
+    await pulsar(asiento("Fila B, asiento 4, libre"));
+    const elegido = asiento("Fila B, asiento 4, seleccionado");
+    elegido.focus();
+
+    act(() => canal().alCambiar({ tabla: "reservas", id: deOtraPestana.id }));
+    await pasar(ESPERA_AGRUPAR_MS);
+
+    expect(consultar).toHaveBeenCalledTimes(1);
+    expect(asiento("Fila B, asiento 4, reservado por ti")).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "Sin asientos seleccionados" })).toBeInTheDocument();
+    expect(avisos()).toHaveTextContent(
+      "B4 ya está en «Tus reservas»: lo has reservado desde otra pestaña y sale de tu selección.",
+    );
+    expect(
+      within(screen.getByRole("region", { name: "Tus reservas" })).getByRole("article", {
+        name: /B4, vigente/,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("el aviso de la reserva hecha en esta pestaña no provoca otra lectura", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(AHORA_SERVIDOR));
+    const propia = reservaDe([1], 300, "TU");
+    const { consultar } = montar(undefined, {
+      reservar: async () => ({ ok: true, valor: salaCon([propia]) }),
+    });
+    await pulsar(asiento("Fila A, asiento 1, libre"));
+    await pulsar(botonReservar());
+    act(() => canal().alCambiar({ tabla: "reservas", id: propia.id }));
+    await pasar(1000);
+    expect(consultar).not.toHaveBeenCalled();
+    expect(avisos()).toHaveTextContent("Reserva confirmada: A1.");
+  });
+
+  it("si el aviso llega mientras se reserva, no lo confunde con otra pestaña", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(AHORA_SERVIDOR));
+    const propia = reservaDe([1], 300, "TU");
+    let responder: (resultado: Resultado<Sala>) => void = () => {};
+    const { consultar } = montar(undefined, {
+      reservar: () => new Promise((resolver) => (responder = resolver)),
+      consultar: async () => ({ ok: true, valor: salaCon([propia]) }),
+    });
+    await pulsar(asiento("Fila A, asiento 1, libre"));
+    await pulsar(botonReservar());
+    // Realtime avisa antes de que vuelva la respuesta de la server action.
+    act(() => canal().alCambiar({ tabla: "reservas", id: propia.id }));
+    await pasar(1000);
+    expect(consultar).not.toHaveBeenCalled();
+
+    await act(async () => responder({ ok: true, valor: salaCon([propia]) }));
+    await pasar(1000);
+    expect(consultar).not.toHaveBeenCalled();
+    expect(avisos()).toHaveTextContent("Reserva confirmada: A1.");
+    expect(avisos()).not.toHaveTextContent("otra pestaña");
+  });
+
+  it("si otra pestaña lanza una prueba, el panel la enseña", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(AHORA_SERVIDOR));
+    const lanzada = salaConPrueba({ intervalo_s: 1, siguiente_en: "2026-11-26T10:00:09.000Z" });
+    montar(undefined, { consultar: async () => ({ ok: true, valor: lanzada }) });
+    act(() => canal().alCambiar({ tabla: "intentos", id: lanzada.intentos[0].id }));
+    await pasar(ESPERA_AGRUPAR_MS);
+    expect(screen.getByRole("status", { name: "Avisos de los compradores" })).toHaveTextContent(
+      "Prueba lanzada desde otra pestaña: 30 compradores, uno cada segundo.",
+    );
+    expect(screen.getByText("En curso")).toBeInTheDocument();
+  });
+
+  it("sin conexión avisa con discreción, sin mover el foco, y lee la sala cada 5 segundos", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(AHORA_SERVIDOR));
+    const { consultar } = montar();
+    expect(avisoConexion()).toBeEmptyDOMElement();
+    const primero = asiento("Fila A, asiento 1, libre");
+    primero.focus();
+
+    act(() => canal().alEstado("desconectado"));
+    expect(avisoConexion()).toHaveTextContent(MENSAJES.sinTiempoReal);
+    expect(primero).toHaveFocus();
+    expect(within(avisoConexion()).queryByRole("button")).not.toBeInTheDocument();
+
+    await pasar(INTERVALO_SONDEO_MS);
+    expect(consultar).toHaveBeenCalledTimes(1);
+    await pasar(INTERVALO_SONDEO_MS);
+    expect(consultar).toHaveBeenCalledTimes(2);
+
+    act(() => canal().alEstado("conectado"));
+    await pasar(0);
+    expect(avisoConexion()).toBeEmptyDOMElement();
+    expect(primero).toHaveFocus();
+    const llamadas = consultar.mock.calls.length;
+    await pasar(INTERVALO_SONDEO_MS * 2);
+    expect(consultar).toHaveBeenCalledTimes(llamadas);
+  });
+
+  it("si la prueba la detiene otra pestaña, no dice que se haya detenido sola", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(AHORA_SERVIDOR));
+    montar(
+      { ok: true, valor: salaConPrueba({ siguiente_en: AHORA_SERVIDOR }) },
+      {
+        avanzar: async () => ({
+          ok: true,
+          valor: { ...salaConPrueba({ estado: "DETENIDA" }), ahora: "2026-11-26T10:00:30.000Z" },
+        }),
+      },
+    );
+    await pasar(300);
+    const panel = screen.getByRole("status", { name: "Avisos de los compradores" });
+    expect(panel).toHaveTextContent("La prueba se ha detenido desde otra pestaña.");
+    expect(panel).not.toHaveTextContent("sola");
   });
 });
