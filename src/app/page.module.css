@@ -1,39 +1,7 @@
-.cabecera {
-  max-width: var(--ancho-max);
-  min-height: 100px;
-  margin: 0 auto;
-  padding: 0 var(--margen);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  border-bottom: 1px solid var(--linea);
-}
-
-.marca {
-  margin: 0;
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -1.7px;
-}
-
-.marca span {
-  margin-left: 4px;
-  font-size: 12px;
-  vertical-align: top;
-  letter-spacing: 0;
-}
-
-.edicion,
 .antetitulo {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 1.7px;
-}
-
-.edicion {
-  border: 1px solid var(--linea-fuerte);
-  padding: 9px 12px;
 }
 
 .principal {
@@ -79,14 +47,6 @@
 }
 
 @media (max-width: 760px) {
-  .cabecera {
-    min-height: 72px;
-  }
-
-  .marca {
-    font-size: 24px;
-  }
-
   .portada {
     padding: 44px 0 40px;
   }
@@ -94,21 +54,6 @@
   .antetitulo {
     margin-bottom: 18px;
   }
-}
-
-/* Enlace para saltar directamente al plano con el teclado. */
-.saltar {
-  position: absolute;
-  left: 10px;
-  top: -80px;
-  z-index: 9;
-  padding: 15px;
-  background: #fff;
-  border: 1px solid var(--linea-fuerte);
-}
-
-.saltar:focus {
-  top: 10px;
 }
 
 .reserva {

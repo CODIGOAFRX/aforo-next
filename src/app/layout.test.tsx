@@ -15,7 +15,11 @@ describe("Layout raíz", () => {
   });
 
   it("tiene título y descripción en español", () => {
-    expect(metadata.title).toBe("AFORO — Reservas y compradores automáticos");
+    expect(metadata.title).toEqual({
+      default: "AFORO — Reservas y compradores automáticos",
+      template: "%s · AFORO",
+    });
     expect(metadata.description).toMatch(/concierto ficticio/);
+    expect(metadata.openGraph).toMatchObject({ locale: "es_ES", siteName: "AFORO" });
   });
 });

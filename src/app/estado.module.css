@@ -1,0 +1,68 @@
+/* Páginas de estado (404 y error), con la portada de la sala como referencia. */
+
+.principal {
+  max-width: var(--ancho-max);
+  margin: 0 auto;
+  padding: 66px var(--margen) 90px;
+}
+
+.antetitulo {
+  margin-bottom: 26px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.7px;
+}
+
+.titulo {
+  font-size: clamp(48px, 6.5vw, 86px);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  margin-bottom: 28px;
+}
+
+.titulo em {
+  color: var(--oliva);
+}
+
+.texto {
+  max-width: 56ch;
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--texto-suave);
+  margin-bottom: 32px;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+}
+
+.acciones > a:not(.principalBoton) {
+  font-size: 14px;
+  text-underline-offset: 4px;
+}
+
+.principalBoton {
+  display: inline-block;
+  padding: 14px 20px;
+  border: 0;
+  background: var(--tinta);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.principalBoton:hover {
+  background: var(--tinta-hover);
+}
+
+@media (max-width: 760px) {
+  .principal {
+    padding-top: 44px;
+    padding-bottom: 60px;
+  }
+}

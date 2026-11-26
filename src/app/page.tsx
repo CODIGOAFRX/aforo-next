@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Cabecera } from "@/components/Cabecera";
 import { ID_PLANO } from "@/components/sala/destino";
 import { CargandoSala, SalaServidor } from "@/components/sala/SalaServidor";
 import styles from "./page.module.css";
@@ -8,15 +9,7 @@ export default function Inicio() {
     <>
       {/* Apunta al plano, no a la sección: el panel de compradores va antes y el siguiente Tab
           tiene que caer en los asientos. */}
-      <a className={styles.saltar} href={`#${ID_PLANO}`}>
-        Saltar a los asientos
-      </a>
-      <header className={styles.cabecera}>
-        <p className={styles.marca}>
-          AFORO<span aria-hidden="true">·</span>
-        </p>
-        <span className={styles.edicion}>DEMO / 001</span>
-      </header>
+      <Cabecera actual="sala" saltar={{ href: `#${ID_PLANO}`, texto: "Saltar a los asientos" }} />
       <main className={styles.principal}>
         <section className={styles.portada} aria-labelledby="titulo">
           <p className={styles.antetitulo}>

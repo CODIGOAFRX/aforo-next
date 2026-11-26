@@ -1,0 +1,89 @@
+.cabecera {
+  max-width: var(--ancho-max);
+  min-height: 100px;
+  margin: 0 auto;
+  padding: 0 var(--margen);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid var(--linea);
+}
+
+.marca {
+  font-family: var(--fuente-cuerpo);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -1.7px;
+  text-decoration: none;
+}
+
+.marca span {
+  margin-left: 4px;
+  font-size: 12px;
+  vertical-align: top;
+  letter-spacing: 0;
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+
+.menu a {
+  display: inline-block;
+  padding: 10px 0;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease;
+}
+
+.menu a:hover {
+  border-bottom-color: var(--oliva);
+}
+
+/* La página actual se marca con un filete, además del color, para no depender sólo de él. */
+.menu a[aria-current="page"] {
+  color: var(--oliva-oscuro);
+  border-bottom: 2px solid var(--oliva-oscuro);
+}
+
+/* Enlace para saltar directamente al contenido con el teclado. */
+.saltar {
+  position: absolute;
+  left: 10px;
+  top: -80px;
+  z-index: 9;
+  padding: 15px;
+  background: #fff;
+  border: 1px solid var(--linea-fuerte);
+}
+
+.saltar:focus {
+  top: 10px;
+}
+
+@media (max-width: 760px) {
+  .cabecera {
+    min-height: 72px;
+  }
+
+  .marca {
+    font-size: 24px;
+  }
+
+  .menu {
+    gap: 4px 18px;
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+}

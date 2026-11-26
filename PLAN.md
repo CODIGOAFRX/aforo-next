@@ -96,7 +96,7 @@ El orquestador marca cada tarea al aprobarla: `[x]`, con las rondas que ha neces
 - **Aceptación:** con dos pestañas abiertas, reservar en una actualiza la otra; intentar reservar el
   mismo asiento en las dos a la vez da un éxito y un aviso.
 
-### [ ] t07 · «Cómo está construido» y pulido
+### [x] t07 · «Cómo está construido» y pulido (aprobada en 1 ronda)
 - Ruta `/como-esta-hecho`: explica en lenguaje claro la decisión de concurrencia (bloqueo, nueva lectura
   con `now()`, una transacción) y **cómo se hizo la app con tres agentes** (orquestador, develop y
   testing), con un esquema del bucle y enlaces a los `.md` del repositorio.
@@ -109,5 +109,9 @@ El orquestador marca cada tarea al aprobarla: `[x]`, con las rondas que ha neces
 - **Paso del usuario**: crear el repositorio en GitHub (público), importarlo en Vercel, añadir las
   variables de entorno, desplegar y desactivar *Settings › Deployment Protection › Vercel
   Authentication*.
+- Notas de t07: cambiar `URL_REPOSITORIO` (`src/lib/repositorio.ts`) por la URL real del repositorio.
+  En `/como-esta-hecho`, el extracto de `reservar()` debe copiar la migración tal cual (o marcar con «…»
+  lo que se omite), y el texto del fallo de t04 debe decir adónde va el foco en cada caso, como en
+  `t04-ronda2`.
 - **Aceptación:** la URL de producción responde 200 sin sesión de Vercel y la app funciona en una ventana
   de incógnito.
