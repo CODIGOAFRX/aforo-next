@@ -34,7 +34,7 @@ El orquestador marca cada tarea al aprobarla: `[x]`, con las rondas que ha neces
 - **Aceptación:** `npm.cmd run check` pasa; hay al menos una prueba real de la página; no queda rastro de
   la plantilla.
 
-### [ ] t02 · Reglas puras del dominio
+### [x] t02 · Reglas puras del dominio (aprobada en 1 ronda)
 - `src/lib/dominio/`: tipos (`Asiento`, `Reserva`, `Prueba`, `Intento`), conversión id ↔ fila/número,
   validación de una selección (1–6 distintos, 1–60), grupos contiguos sin cruzar fila, y el cálculo del
   plano (libre/ocupado/tuyo) a partir de las reservas vigentes y de una hora dada.
@@ -57,6 +57,9 @@ El orquestador marca cada tarea al aprobarla: `[x]`, con las rondas que ha neces
   - las tablas `reservas` e `intentos` se añaden a la publicación `supabase_realtime`.
 - `src/lib/supabase/`: cliente de servidor y de navegador con `@supabase/ssr`, y el proxy/middleware que
   refresca la sesión. Si no hay sesión, se crea una anónima.
+- Nota de t02: el límite de 10 reservas manuales cuenta también las caducadas. La consulta que alimente
+  `evaluarReserva` y `reservasManualesRestantes` debe traer todas las reservas `TU` de la sesión, no sólo
+  las vigentes. Los valores de los `check` del SQL son los de `src/lib/dominio/tipos.ts`.
 - **Paso del usuario** (el orquestador para y lo pide): crear el proyecto en supabase.com, activar
   *Authentication › Sign In / Providers › Anonymous sign-ins*, pegar el SQL en el *SQL Editor* y
   ejecutarlo, y rellenar `.env.local`.
