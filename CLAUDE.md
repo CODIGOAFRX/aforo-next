@@ -46,6 +46,19 @@ Reglas del orquestador:
   **para y pídeselo**, con pasos numerados y claros. Nunca pidas que pegue claves en el chat.
 - No uses servicios de pago.
 
+## Qué queda en el repositorio
+
+En el repositorio sólo queda el trabajo: código, PLAN.md, README.md, DIRECTRICES.md, los informes de
+testing y los commits. Nada de eso recoge las conversaciones con el usuario.
+
+- No se escriben sus preguntas, las explicaciones paso a paso que se le dan ni lo que cuente sobre el
+  proyecto o para qué es.
+- Los pasos que necesitan al usuario (Supabase, Vercel, GitHub) se le dan en el chat. En PLAN.md y
+  README.md el paso figura como instrucción general, sin decir quién lo pidió ni cómo se resolvió.
+- A develop y testing sólo se les pasa la tarea, sus criterios, los resúmenes y los fallos.
+- Las decisiones de criterio (por ejemplo, cómo se aplica una directriz) se escriben como decisiones del
+  proyecto, no como respuestas a una pregunta.
+
 ## Comandos
 
 En este portátil PowerShell bloquea los `.ps1`: usa `npm.cmd` y `npx.cmd`.
