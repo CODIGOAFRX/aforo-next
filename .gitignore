@@ -30,8 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# claves: sólo se sube .env.example, con los nombres
 .env*
+!.env.example
 
 # vercel
 .vercel

@@ -21,7 +21,7 @@ El orquestador marca cada tarea al aprobarla: `[x]`, con las rondas que ha neces
 
 ## Tareas
 
-### [ ] t01 · Base del proyecto
+### [x] t01 · Base del proyecto (aprobada en 2 rondas)
 - Vitest + Testing Library + jsdom configurados; scripts `test`, `typecheck` (`tsc --noEmit`) y `check`
   (lint + typecheck + test + build) en package.json.
 - Eliminar todo lo de la plantilla de Next (página, estilos y textos de ejemplo).

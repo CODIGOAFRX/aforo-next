@@ -1,49 +1,101 @@
+/*
+ * Estilos base de AFORO (ver ../AFORO/docs/design.md): fondo blanco cálido,
+ * grises verdosos y un acento oliva apagado. Georgia y Arial son fuentes del
+ * sistema, así que no se descarga ninguna tipografía externa.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --fondo: #fafaf7;
+  --superficie: #e7e9df;
+  --texto: #20211f;
+  --texto-suave: #64675f;
+  --texto-tenue: #6c7067;
+  --linea: #d9dbd4;
+  --linea-fuerte: #c9ccc3;
+  --tinta: #252923;
+  --tinta-hover: #424c3e;
+  --oliva: #536b47;
+  --oliva-oscuro: #4e655b;
+  --fuente-titular: Georgia, "Times New Roman", serif;
+  --fuente-cuerpo: Arial, Helvetica, sans-serif;
+  --ancho-max: 1320px;
+  --margen: 50px;
+
+  color-scheme: light;
+  font-family: var(--fuente-cuerpo);
+  font-synthesis: none;
+  font-weight: 400;
+  color: var(--texto);
+  background: var(--fondo);
+  scroll-behavior: smooth;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-html {
-  height: 100%;
-}
-
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
-body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
-  padding: 0;
+}
+
+body {
   margin: 0;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin-top: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--fuente-titular);
+  font-weight: 400;
+  text-wrap: balance;
 }
 
 a {
   color: inherit;
-  text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--oliva-oscuro);
+  outline-offset: 5px;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --margen: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

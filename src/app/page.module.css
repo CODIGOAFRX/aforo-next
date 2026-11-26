@@ -1,150 +1,97 @@
-.page {
-  --background: #fafafa;
-  --foreground: #fff;
-
-  --text-primary: #000;
-  --text-secondary: #666;
-
-  --button-primary-hover: #383838;
-  --button-secondary-hover: #f2f2f2;
-  --button-secondary-border: #ebebeb;
-
+.cabecera {
+  max-width: var(--ancho-max);
+  min-height: 100px;
+  margin: 0 auto;
+  padding: 0 var(--margen);
   display: flex;
-  flex: 1;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  font-family: var(--font-geist-sans);
-  background-color: var(--background);
-}
-
-.main {
-  display: flex;
-  flex: 1;
-  width: 100%;
-  max-width: 800px;
-  flex-direction: column;
-  align-items: flex-start;
   justify-content: space-between;
-  background-color: var(--foreground);
-  padding: 120px 60px;
+  gap: 20px;
+  border-bottom: 1px solid var(--linea);
 }
 
-.intro {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  gap: 24px;
+.marca {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -1.7px;
 }
 
-.intro h1 {
-  max-width: 320px;
-  font-size: 40px;
+.marca span {
+  margin-left: 4px;
+  font-size: 12px;
+  vertical-align: top;
+  letter-spacing: 0;
+}
+
+.edicion,
+.antetitulo {
+  font-size: 10px;
   font-weight: 600;
-  line-height: 48px;
-  letter-spacing: -2.4px;
-  text-wrap: balance;
-  color: var(--text-primary);
+  letter-spacing: 1.7px;
 }
 
-.intro p {
-  max-width: 440px;
-  font-size: 18px;
-  line-height: 32px;
-  text-wrap: balance;
-  color: var(--text-secondary);
+.edicion {
+  border: 1px solid var(--linea-fuerte);
+  padding: 9px 12px;
 }
 
-.intro a {
-  font-weight: 500;
-  color: var(--text-primary);
+.principal {
+  max-width: var(--ancho-max);
+  margin: 0 auto;
+  padding: 0 var(--margen);
 }
 
-.ctas {
-  display: flex;
-  flex-direction: row;
-  width: 100%;
-  max-width: 440px;
-  gap: 16px;
-  font-size: 14px;
+.portada {
+  padding: 66px 0 58px;
+  border-bottom: 1px solid var(--linea);
 }
 
-.ctas a {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: 128px;
-  border: 1px solid transparent;
-  transition: 0.2s;
-  cursor: pointer;
-  width: fit-content;
-  font-weight: 500;
+.antetitulo {
+  margin-bottom: 26px;
 }
 
-a.primary {
-  background: var(--text-primary);
-  color: var(--background);
-  gap: 8px;
+.titulo {
+  font-size: clamp(60px, 7.8vw, 106px);
+  line-height: 0.96;
+  letter-spacing: -0.06em;
+  margin-bottom: 28px;
 }
 
-a.secondary {
-  border-color: var(--button-secondary-border);
+.datos {
+  max-width: 60ch;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--texto-suave);
+  margin-bottom: 28px;
 }
 
-/* Enable hover only on non-touch devices */
-@media (hover: hover) and (pointer: fine) {
-  a.primary:hover {
-    background: var(--button-primary-hover);
-    border-color: transparent;
+/* El aviso lleva un filete oliva además del texto para que se lea como nota. */
+.aviso {
+  display: inline-block;
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--oliva);
+  background: var(--superficie);
+  font-size: 13px;
+  letter-spacing: 0.2px;
+  color: var(--texto);
+}
+
+@media (max-width: 760px) {
+  .cabecera {
+    min-height: 72px;
   }
 
-  a.secondary:hover {
-    background: var(--button-secondary-hover);
-    border-color: transparent;
-  }
-}
-
-@media (max-width: 600px) {
-  .main {
-    padding: 48px 24px;
+  .marca {
+    font-size: 24px;
   }
 
-  .intro {
-    gap: 16px;
+  .portada {
+    padding: 44px 0 40px;
   }
 
-  .intro h1 {
-    font-size: 32px;
-    line-height: 40px;
-    letter-spacing: -1.92px;
+  .antetitulo {
+    margin-bottom: 18px;
   }
-}
-
-@media (prefers-color-scheme: dark) {
-  .logo {
-    filter: invert();
-  }
-
-  .page {
-    --background: #000;
-    --foreground: #000;
-
-    --text-primary: #ededed;
-    --text-secondary: #999;
-
-    --button-primary-hover: #ccc;
-    --button-secondary-hover: #1a1a1a;
-    --button-secondary-border: #1a1a1a;
-  }
-}
-
-.code {
-  font-family: var(--font-geist-mono);
-  font-size: 0.9em;
-  background: color-mix(in srgb, currentColor 8%, transparent);
-  padding: 0.1em 0.4em;
-  border-radius: 6px;
 }
