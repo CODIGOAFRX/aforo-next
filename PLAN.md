@@ -75,17 +75,19 @@ El orquestador marca cada tarea al aprobarla: `[x]`, con las rondas que ha neces
 - **Aceptación:** reservar, ver el asiento ocupado, intentar reservarlo otra vez y ver el aviso; las
   pruebas cubren selección, límite de 6 y mensajes de error.
 
-### [ ] t05 · Compradores automáticos
+### [x] t05 · Compradores automáticos (aprobada en 2 rondas)
 - Panel: número de compradores (1–30), intervalo (1/2/5 s), tamaño de grupo (aleatorio/1/2), y los
   botones «Lanzar» y «Detener».
 - El navegador llama a `avanzar_prueba` al ritmo elegido; la actividad muestra cada comprador
   (asientos reservados o «Sin disponibilidad»).
 - Contadores: asientos ocupados, reservas totales, tuyas y automáticas, y pruebas restantes.
 - Al recargar la página, la prueba en curso y su actividad se recuperan del servidor.
-- **Aceptación:** 30 compradores con grupos de 2 llenan el plano sin solapes y sin aparecer en «Tus
-  reservas».
-- Nota de t03: con grupos de 2 elegidos al azar, como en la original, pueden quedar asientos sueltos sin
-  pareja («Sin disponibilidad»). La migración 0001 ya está aplicada: cualquier cambio de SQL va en 0002.
+- **Aceptación:** 30 compradores con grupos de 2 ocupan las parejas libres sin solapes y sin aparecer en
+  «Tus reservas». Al terminar no queda ninguna pareja de asientos contiguos libre en la misma fila; los
+  compradores que ya no encuentran pareja quedan en «Sin disponibilidad».
+- Decisión: se mantiene la regla de la original (cada comprador elige un grupo libre al azar). Con parejas
+  al azar quedan asientos sueltos: la media es de unos 50 asientos ocupados de 60. La migración 0001 ya
+  está aplicada: cualquier cambio de SQL va en 0002.
 
 ### [ ] t06 · Tiempo real entre pestañas
 - Suscripción a Supabase Realtime (`postgres_changes` en `reservas` e `intentos`, filtrado por usuario)

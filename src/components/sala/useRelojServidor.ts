@@ -25,5 +25,11 @@ export function useRelojServidor(ahoraInicial: string | null) {
     setAhoraMs(Date.parse(ahoraServidor));
   }, []);
 
-  return { ahora: new Date(ahoraMs), sincronizar };
+  /**
+   * Hora del servidor en este instante, sin esperar al siguiente segundo del reloj. Es estable entre
+   * renders para poder usarla en efectos sin reprogramarlos cada segundo.
+   */
+  const leerAhora = useCallback(() => new Date(Date.now() + (desfase.current ?? 0)), []);
+
+  return { ahora: new Date(ahoraMs), sincronizar, leerAhora };
 }

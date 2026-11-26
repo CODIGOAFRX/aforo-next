@@ -10,13 +10,21 @@ import {
   calcularPlano,
   depurarSeleccion,
   etiquetaAsiento,
+  pruebaEnCurso,
   reservasManualesRestantes,
+  textoAsientosPerdidos,
+  textoPruebaLanzada,
+  textoPruebaTerminada,
   type Asiento,
+  type ConfiguracionPrueba,
   type Resultado,
   type Sala,
 } from "@/lib/dominio";
+import { ID_PLANO } from "./destino";
+import { PanelCompradores, type MensajePrueba } from "./PanelCompradores";
 import { PlanoAsientos } from "./PlanoAsientos";
 import { TusReservas } from "./TusReservas";
+import { useCompradores } from "./useCompradores";
 import { useRelojServidor } from "./useRelojServidor";
 import styles from "./sala.module.css";
 
@@ -25,6 +33,9 @@ interface Props {
   inicial: Resultado<Sala>;
   consultar: () => Promise<Resultado<Sala>>;
   reservar: (asientos: number[]) => Promise<Resultado<Sala>>;
+  lanzar: (configuracion: ConfiguracionPrueba) => Promise<Resultado<Sala>>;
+  avanzar: (pruebaId: string) => Promise<Resultado<Sala>>;
+  detener: (pruebaId: string) => Promise<Resultado<Sala>>;
 }
 
 interface Mensaje {
@@ -37,18 +48,26 @@ interface Mensaje {
 const etiquetas = (ids: readonly number[]) => ids.map(etiquetaAsiento).join(" · ");
 
 /**
- * Plano, selección y «Tus reservas». El navegador sólo prepara la selección: si los asientos están
- * libres lo decide la función SQL `reservar`, y lo que se pinta es su respuesta (o la sala recargada
- * cuando la rechaza).
+ * Compradores automáticos, plano, selección y «Tus reservas». El navegador sólo prepara la selección
+ * y marca el ritmo de los compradores: si los asientos están libres lo deciden las funciones SQL
+ * `reservar` y `avanzar_prueba`, y lo que se pinta es su respuesta (o la sala recargada cuando la
+ * rechazan).
  */
-export function SalaReservas({ inicial, consultar, reservar }: Props) {
+export function SalaReservas({ inicial, consultar, reservar, lanzar, avanzar, detener }: Props) {
   const [sala, setSala] = useState<Sala | null>(inicial.ok ? inicial.valor : null);
   const [errorCarga, setErrorCarga] = useState(inicial.ok ? null : inicial.error);
   const [seleccion, setSeleccion] = useState<number[]>([]);
   const [mensaje, setMensaje] = useState<Mensaje | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const { ahora, sincronizar } = useRelojServidor(inicial.ok ? inicial.valor.ahora : null);
+  const [mensajePrueba, setMensajePrueba] = useState<MensajePrueba | null>(null);
+  const [enviandoPrueba, setEnviandoPrueba] = useState(false);
+  const { ahora, sincronizar, leerAhora } = useRelojServidor(
+    inicial.ok ? inicial.valor.ahora : null,
+  );
   const raiz = useRef<HTMLDivElement>(null);
+  // Copia de la selección para las respuestas que llegan solas (los compradores): así se sabe qué
+  // asientos salen de ella sin hacer efectos secundarios dentro de un `setState`.
+  const seleccionActual = useRef<number[]>([]);
   // Selector del elemento que debe recibir el foco tras el próximo render. Se usa cuando el control
   // que lo tenía desaparece (un asiento quitado, un aviso resuelto), para que el foco nunca caiga
   // en <body>.
@@ -65,12 +84,123 @@ export function SalaReservas({ inicial, consultar, reservar }: Props) {
     enfoquePendiente.current = "[data-aviso]";
   }
 
-  function aplicarSala(nueva: Sala) {
+  function cambiarSeleccion(nueva: number[]) {
+    seleccionActual.current = nueva;
+    setSeleccion(nueva);
+  }
+
+  /** El elemento con el foco, si está dentro de la sala. */
+  function enfocado(): HTMLElement | null {
+    const activo = document.activeElement;
+    return activo instanceof HTMLElement && raiz.current?.contains(activo) ? activo : null;
+  }
+
+  /**
+   * Pinta una sala recibida del servidor y quita de la selección los asientos que ya no están
+   * libres. Devuelve los que ha quitado. Si el foco estaba en el botón «Quitar» de uno de ellos, lo
+   * deja en el vecino de la lista o en el asiento del plano, para que no caiga en <body>.
+   */
+  function aplicarSala(nueva: Sala): number[] {
     setSala(nueva);
     setErrorCarga(null);
     sincronizar(nueva.ahora);
     const plano = calcularPlano(nueva.reservas, new Date(nueva.ahora));
-    setSeleccion((actual) => depurarSeleccion(actual, plano));
+    const previa = seleccionActual.current;
+    const depurada = depurarSeleccion(previa, plano);
+    if (depurada.length === previa.length) return [];
+
+    const quitarEnfocado = Number(enfocado()?.dataset.quitar);
+    if (quitarEnfocado && !depurada.includes(quitarEnfocado)) {
+      const indice = previa.indexOf(quitarEnfocado);
+      const vecino =
+        previa.slice(indice + 1).find((id) => depurada.includes(id)) ??
+        previa
+          .slice(0, indice)
+          .reverse()
+          .find((id) => depurada.includes(id));
+      enfoquePendiente.current =
+        vecino === undefined ? `[data-asiento="${quitarEnfocado}"]` : `[data-quitar="${vecino}"]`;
+    }
+    cambiarSeleccion(depurada);
+    return previa.filter((id) => !depurada.includes(id));
+  }
+
+  /** Respuesta de `avanzar_prueba`: llega sola, al ritmo de la prueba. */
+  function aplicarAvance(nueva: Sala) {
+    const anterior = sala?.prueba;
+    const quitados = aplicarSala(nueva);
+    const prueba = nueva.prueba;
+
+    if (quitados.length > 0) {
+      // Si el foco está en el aviso (o en su botón), pasa al aviso nuevo.
+      if (enfocado()?.closest("[data-aviso]")) enfoquePendiente.current = "[data-aviso]";
+      setMensaje({ tipo: "aviso", texto: textoAsientosPerdidos(quitados) });
+    }
+
+    if (prueba && anterior?.id === prueba.id && anterior.estado === "EN_CURSO") {
+      if (prueba.estado === "COMPLETADA") {
+        setMensajePrueba({ tipo: "exito", texto: textoPruebaTerminada(nueva) });
+        return;
+      }
+      if (prueba.estado === "DETENIDA") {
+        setMensajePrueba({
+          tipo: "aviso",
+          texto: "La prueba se ha detenido sola al cumplir cinco minutos.",
+        });
+        return;
+      }
+    }
+    // Si había un aviso de reconexión, la primera respuesta buena lo retira.
+    setMensajePrueba((actual) => (actual?.tipo === "error" ? null : actual));
+  }
+
+  useCompradores({
+    prueba: sala?.prueba ?? null,
+    leerAhora,
+    avanzar,
+    alAvanzar: aplicarAvance,
+    alFallar: (texto) => setMensajePrueba({ tipo: "error", texto }),
+  });
+
+  async function lanzarPrueba(configuracion: ConfiguracionPrueba) {
+    if (enviandoPrueba) return;
+    setEnviandoPrueba(true);
+    setMensajePrueba(null);
+    try {
+      const resultado = await lanzar(configuracion);
+      if (resultado.ok) {
+        aplicarSala(resultado.valor);
+        setMensajePrueba({ tipo: "exito", texto: textoPruebaLanzada(configuracion) });
+      } else {
+        setMensajePrueba({ tipo: "error", texto: resultado.error });
+        // Puede que otra pestaña ya la haya lanzado: el panel tiene que enseñarla.
+        await recargar();
+      }
+    } catch {
+      setMensajePrueba({ tipo: "error", texto: MENSAJES.errorRedPrueba });
+    } finally {
+      setEnviandoPrueba(false);
+    }
+  }
+
+  async function detenerPrueba() {
+    const prueba = sala?.prueba;
+    if (enviandoPrueba || !prueba) return;
+    setEnviandoPrueba(true);
+    try {
+      const resultado = await detener(prueba.id);
+      if (resultado.ok) {
+        aplicarSala(resultado.valor);
+        setMensajePrueba({ tipo: "exito", texto: MENSAJES.pruebaDetenida });
+      } else {
+        setMensajePrueba({ tipo: "error", texto: resultado.error });
+        await recargar();
+      }
+    } catch {
+      setMensajePrueba({ tipo: "error", texto: MENSAJES.errorRedPrueba });
+    } finally {
+      setEnviandoPrueba(false);
+    }
   }
 
   /** Vuelve a leer la sala. Devuelve el mensaje de error, o null si ha ido bien. */
@@ -119,7 +249,7 @@ export function SalaReservas({ inicial, consultar, reservar }: Props) {
     if (enviando) return;
     const resultado = alternarAsiento(seleccion, asiento);
     if (resultado.ok) {
-      setSeleccion(resultado.valor);
+      cambiarSeleccion(resultado.valor);
       setMensaje(null);
     } else {
       setMensaje({ tipo: "aviso", texto: resultado.error });
@@ -137,7 +267,7 @@ export function SalaReservas({ inicial, consultar, reservar }: Props) {
       const resultado = await reservar(pedidos);
       if (resultado.ok) {
         aplicarSala(resultado.valor);
-        setSeleccion([]);
+        cambiarSeleccion([]);
         setMensaje({
           tipo: "exito",
           texto: `Reserva confirmada: ${etiquetas(pedidos)}. Tus asientos quedan retenidos durante cinco minutos.`,
@@ -157,7 +287,7 @@ export function SalaReservas({ inicial, consultar, reservar }: Props) {
 
   if (!sala) {
     return (
-      <div className={styles.mensaje} data-tipo="error" role="alert">
+      <div id={ID_PLANO} className={styles.mensaje} data-tipo="error" role="alert">
         <p>{errorCarga ?? MENSAJES.errorInesperado}</p>
         <button
           type="button"
@@ -171,6 +301,12 @@ export function SalaReservas({ inicial, consultar, reservar }: Props) {
     );
   }
 
+  // Si la prueba ha cumplido sus 5 minutos sin red, ya no se va a reintentar: el aviso de
+  // reconexión se cambia por uno que diga cómo ver el resultado.
+  const mensajeVisiblePrueba =
+    mensajePrueba?.texto === MENSAJES.reintentandoCompradores && !pruebaEnCurso(sala.prueba, ahora)
+      ? { tipo: "error" as const, texto: MENSAJES.pruebaSinConexion }
+      : mensajePrueba;
   const plano = calcularPlano(sala.reservas, ahora);
   const tuyas = sala.reservas.filter((reserva) => reserva.origen === "TU");
   const restantes = reservasManualesRestantes(sala.reservas);
@@ -179,8 +315,17 @@ export function SalaReservas({ inicial, consultar, reservar }: Props) {
 
   return (
     <div ref={raiz}>
+      <PanelCompradores
+        sala={sala}
+        ahora={ahora}
+        enviando={enviandoPrueba}
+        mensaje={mensajeVisiblePrueba}
+        onLanzar={(configuracion) => void lanzarPrueba(configuracion)}
+        onDetener={() => void detenerPrueba()}
+      />
+
       <div className={styles.reservas}>
-        <div className={styles.recinto}>
+        <div id={ID_PLANO} className={styles.recinto}>
           <PlanoAsientos plano={plano} seleccion={seleccion} onAlternar={alternar} />
           <p className={styles.pie}>Sala íntima · 6 filas · {TOTAL_ASIENTOS} asientos numerados</p>
         </div>
@@ -245,7 +390,12 @@ export function SalaReservas({ inicial, consultar, reservar }: Props) {
         </aside>
       </div>
 
-      <div className={styles.avisos} role="status" aria-live="polite">
+      <div
+        className={styles.avisos}
+        role="status"
+        aria-live="polite"
+        aria-label="Avisos de la reserva"
+      >
         {mensaje && (
           <div className={styles.mensaje} data-tipo={mensaje.tipo} data-aviso tabIndex={-1}>
             <p>{mensaje.texto}</p>

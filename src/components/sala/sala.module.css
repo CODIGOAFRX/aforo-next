@@ -12,6 +12,8 @@
 }
 
 .recinto {
+  /* Destino de «Saltar a los asientos»: deja aire por encima al desplazarse. */
+  scroll-margin-top: 25px;
   min-width: 0;
   background: #f1f2eb;
   border: 1px solid #daddd2;

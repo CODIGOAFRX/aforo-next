@@ -36,6 +36,13 @@ describe("useRelojServidor", () => {
     expect(result.current.ahora.toISOString()).toBe("2026-11-26T10:00:11.000Z");
   });
 
+  it("leerAhora da la hora del servidor al milisegundo, entre dos segundos del reloj", () => {
+    const { result } = renderHook(() => useRelojServidor(SERVIDOR));
+    act(() => vi.advanceTimersByTime(1400));
+    expect(result.current.ahora.toISOString()).toBe("2026-11-26T10:00:01.000Z");
+    expect(result.current.leerAhora().toISOString()).toBe("2026-11-26T10:00:01.400Z");
+  });
+
   it("sin sala inicial espera a la primera sincronización", () => {
     const { result } = renderHook(() => useRelojServidor(null));
     act(() => vi.advanceTimersByTime(2000));

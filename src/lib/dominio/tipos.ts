@@ -109,4 +109,13 @@ export const MENSAJES = {
   errorRed: "No hay conexión con AFORO. Comprueba tu conexión y vuelve a intentarlo.",
   errorRedReserva:
     "No ha llegado la respuesta del servidor. Comprueba tu conexión y mira «Tus reservas» antes de volver a reservar.",
+  compradoresInvalidos: "Elige entre 1 y 30 compradores.",
+  pruebaDetenida:
+    "Prueba detenida. Las reservas que ya hicieron los compradores siguen sus cinco minutos.",
+  errorRedPrueba:
+    "No ha llegado la respuesta del servidor. Comprueba tu conexión y mira la actividad antes de volver a intentarlo.",
+  pruebaSinConexion:
+    "La prueba ha cumplido sus cinco minutos sin conexión con AFORO. Recarga la página para ver cómo ha terminado.",
+  reintentandoCompradores:
+    "Se ha perdido la conexión con los compradores automáticos. Volvemos a intentarlo en unos segundos…",
 } as const;

@@ -7,6 +7,7 @@ vi.mock("@/components/sala/SalaServidor", () => ({
   CargandoSala: () => <p role="status">Cargando</p>,
 }));
 
+import { ID_PLANO } from "@/components/sala/destino";
 import Inicio from "./page";
 
 describe("Página de inicio", () => {
@@ -37,13 +38,14 @@ describe("Página de inicio", () => {
     );
   });
 
-  it("tiene la sección del plano con su titular y un enlace para saltar a ella", () => {
+  it("tiene la sección del plano con su titular y un enlace que salta al plano", () => {
     render(<Inicio />);
     const seccion = screen.getByRole("region", { name: "Selecciona tus asientos." });
     expect(within(seccion).getByTestId("sala")).toBeInTheDocument();
+    // Al plano, no a la sección: el panel de compradores va antes y el Tab no debe pasar por él.
     expect(screen.getByRole("link", { name: "Saltar a los asientos" })).toHaveAttribute(
       "href",
-      "#asientos",
+      `#${ID_PLANO}`,
     );
   });
 });

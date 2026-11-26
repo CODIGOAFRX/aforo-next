@@ -1,5 +1,12 @@
 import { connection } from "next/server";
-import { consultarSala, reservarAsientos } from "@/app/acciones";
+import {
+  avanzarCompradores,
+  consultarSala,
+  detenerCompradores,
+  lanzarCompradores,
+  reservarAsientos,
+} from "@/app/acciones";
+import { ID_PLANO } from "./destino";
 import { SalaReservas } from "./SalaReservas";
 import styles from "./sala.module.css";
 
@@ -12,12 +19,21 @@ export async function SalaServidor() {
   // carga en el HTML estático, en vez de intentar leer cookies que todavía no existen.
   await connection();
   const inicial = await consultarSala();
-  return <SalaReservas inicial={inicial} consultar={consultarSala} reservar={reservarAsientos} />;
+  return (
+    <SalaReservas
+      inicial={inicial}
+      consultar={consultarSala}
+      reservar={reservarAsientos}
+      lanzar={lanzarCompradores}
+      avanzar={avanzarCompradores}
+      detener={detenerCompradores}
+    />
+  );
 }
 
 export function CargandoSala() {
   return (
-    <p role="status" className={styles.cargando}>
+    <p id={ID_PLANO} role="status" className={styles.cargando}>
       Preparando tu sesión y consultando los asientos…
     </p>
   );

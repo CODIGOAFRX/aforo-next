@@ -1,27 +1,48 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MENSAJES, type Resultado, type Sala } from "@/lib/dominio";
-import { AHORA_SERVIDOR, reservaDe, salaCon } from "@/test/sala-ejemplo";
+import { MENSAJES, type ConfiguracionPrueba, type Resultado, type Sala } from "@/lib/dominio";
+import { AHORA_SERVIDOR, intentoDe, reservaDe, salaCon, salaConPrueba } from "@/test/sala-ejemplo";
+import { ID_PLANO } from "./destino";
 import { SalaReservas } from "./SalaReservas";
 
 type Consultar = () => Promise<Resultado<Sala>>;
 type Reservar = (asientos: number[]) => Promise<Resultado<Sala>>;
+type Lanzar = (configuracion: ConfiguracionPrueba) => Promise<Resultado<Sala>>;
+type ConPrueba = (pruebaId: string) => Promise<Resultado<Sala>>;
+
+const sinCambios = async (): Promise<Resultado<Sala>> => ({ ok: true, valor: salaCon() });
 
 function montar(
   inicial: Resultado<Sala> = { ok: true, valor: salaCon() },
-  acciones: { consultar?: Consultar; reservar?: Reservar } = {},
+  acciones: {
+    consultar?: Consultar;
+    reservar?: Reservar;
+    lanzar?: Lanzar;
+    avanzar?: ConPrueba;
+    detener?: ConPrueba;
+  } = {},
 ) {
-  const consultar = vi.fn<Consultar>(
-    acciones.consultar ?? (async () => ({ ok: true, valor: salaCon() })),
+  const consultar = vi.fn<Consultar>(acciones.consultar ?? sinCambios);
+  const reservar = vi.fn<Reservar>(acciones.reservar ?? sinCambios);
+  const lanzar = vi.fn<Lanzar>(acciones.lanzar ?? sinCambios);
+  const avanzar = vi.fn<ConPrueba>(acciones.avanzar ?? sinCambios);
+  const detener = vi.fn<ConPrueba>(acciones.detener ?? sinCambios);
+  render(
+    <SalaReservas
+      inicial={inicial}
+      consultar={consultar}
+      reservar={reservar}
+      lanzar={lanzar}
+      avanzar={avanzar}
+      detener={detener}
+    />,
   );
-  const reservar = vi.fn<Reservar>(acciones.reservar ?? (async () => ({ ok: true, valor: salaCon() })));
-  render(<SalaReservas inicial={inicial} consultar={consultar} reservar={reservar} />);
-  return { consultar, reservar };
+  return { consultar, reservar, lanzar, avanzar, detener };
 }
 
 const asiento = (nombre: string | RegExp) => screen.getByRole("button", { name: nombre });
 const botonReservar = () => screen.getByRole("button", { name: /Reservar 5 minutos/ });
-const avisos = () => screen.getByRole("status");
+const avisos = () => screen.getByRole("status", { name: "Avisos de la reserva" });
 
 async function pulsar(elemento: HTMLElement) {
   await act(async () => {
@@ -332,5 +353,234 @@ describe("SalaReservas · foco", () => {
     volver.focus();
     await pulsar(volver);
     expect(screen.getByText(MENSAJES.salaCargada).parentElement).toHaveFocus();
+  });
+});
+
+describe("SalaReservas · compradores automáticos", () => {
+  const lanzarBoton = () => screen.getByRole("button", { name: /Lanzar/ });
+  const avisosCompradores = () => screen.getByRole("status", { name: "Avisos de los compradores" });
+
+  async function pasar(ms: number) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  it("lanza la prueba, pinta la sala del servidor y llama a avanzar a su ritmo", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(AHORA_SERVIDOR));
+    const lanzada = salaConPrueba({}, []);
+    const primero = salaConPrueba({ siguiente_en: "2026-11-26T10:00:04.000Z" });
+    const { lanzar, avanzar } = montar(undefined, {
+      lanzar: async () => ({ ok: true, valor: lanzada }),
+      avanzar: async () => ({ ok: true, valor: primero }),
+    });
+
+    await pulsar(lanzarBoton());
+    expect(lanzar).toHaveBeenCalledWith({
+      compradores: 30,
+      intervalo_s: 2,
+      asientos_por_comprador: 0,
+    });
+    expect(avisosCompradores()).toHaveTextContent(
+      "Prueba lanzada: 30 compradores, uno cada 2 segundos.",
+    );
+    expect(avanzar).not.toHaveBeenCalled();
+
+    // siguiente_en es dentro de 2 s (hora del servidor).
+    await pasar(2000);
+    expect(avanzar).toHaveBeenCalledWith(lanzada.prueba?.id);
+    expect(asiento("Fila B, asiento 4, ocupado")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Actividad de compradores" })).getByText(
+        /Reservó B4 y B5/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("las reservas de los compradores ocupan el plano pero no salen en «Tus reservas»", () => {
+    montar({ ok: true, valor: salaConPrueba({ estado: "COMPLETADA" }) });
+    expect(asiento("Fila B, asiento 4, ocupado")).toBeInTheDocument();
+    expect(asiento("Fila B, asiento 5, ocupado")).toBeInTheDocument();
+    const tusReservas = screen.getByRole("region", { name: "Tus reservas" });
+    expect(tusReservas).toHaveTextContent("Todavía no has reservado.");
+    expect(within(tusReservas).queryAllByRole("article")).toHaveLength(0);
+  });
+
+  it("si un comprador se lleva un asiento elegido, lo quita de la selección y el foco no se pierde", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(AHORA_SERVIDOR));
+    const inicial = salaConPrueba({ siguiente_en: AHORA_SERVIDOR }, []);
+    montar(
+      { ok: true, valor: inicial },
+      { avanzar: async () => ({ ok: true, valor: salaConPrueba() }) },
+    );
+    await pulsar(asiento("Fila B, asiento 4, libre"));
+    const quitar = screen.getByRole("button", { name: "Quitar el asiento B4" });
+    quitar.focus();
+
+    await pasar(300);
+    expect(screen.queryByRole("button", { name: "Quitar el asiento B4" })).not.toBeInTheDocument();
+    expect(asiento("Fila B, asiento 4, ocupado")).toHaveFocus();
+    expect(avisos()).toHaveTextContent(
+      "Un comprador se ha adelantado: B4 ya no está libre y sale de tu selección.",
+    );
+  });
+
+  it("al terminar la prueba resume lo que ha pasado", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(AHORA_SERVIDOR));
+    const casi = salaConPrueba({ compradores: 2, siguiente_en: AHORA_SERVIDOR });
+    const terminada = salaConPrueba({ compradores: 2, estado: "COMPLETADA" }, [
+      intentoDe(1, [14, 15]),
+      intentoDe(2, []),
+    ]);
+    const { avanzar } = montar(
+      { ok: true, valor: casi },
+      { avanzar: async () => ({ ok: true, valor: terminada }) },
+    );
+    await pasar(300);
+    expect(avisosCompradores()).toHaveTextContent(
+      "Prueba terminada: 1 comprador reservó y 1 se quedó sin disponibilidad. Asientos ocupados: 2 de 60.",
+    );
+    expect(screen.getByText("Terminada")).toBeInTheDocument();
+    await pasar(10_000);
+    expect(avanzar).toHaveBeenCalledTimes(1);
+  });
+
+  it("Detener envía el id de la prueba y lo confirma", async () => {
+    const enCurso = salaConPrueba();
+    const { detener } = montar(
+      { ok: true, valor: enCurso },
+      { detener: async () => ({ ok: true, valor: salaConPrueba({ estado: "DETENIDA" }) }) },
+    );
+    const boton = screen.getByRole("button", { name: /Detener/ });
+    boton.focus();
+    await pulsar(boton);
+    expect(detener).toHaveBeenCalledWith(enCurso.prueba?.id);
+    expect(avisosCompradores()).toHaveTextContent(MENSAJES.pruebaDetenida);
+    expect(screen.getByText("Detenida")).toBeInTheDocument();
+    expect(boton).toHaveFocus();
+  });
+
+  it("si el servidor no deja lanzar, lo explica y recarga la sala", async () => {
+    const { consultar } = montar(undefined, {
+      lanzar: async () => ({ ok: false, error: MENSAJES.pruebaEnCurso }),
+      consultar: async () => ({ ok: true, valor: salaConPrueba() }),
+    });
+    await pulsar(lanzarBoton());
+    expect(avisosCompradores()).toHaveTextContent(MENSAJES.pruebaEnCurso);
+    expect(consultar).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("En curso")).toBeInTheDocument();
+  });
+
+  it("si falla la red al lanzar, lo dice en español", async () => {
+    montar(undefined, {
+      lanzar: async () => {
+        throw new TypeError("Failed to fetch");
+      },
+    });
+    await pulsar(lanzarBoton());
+    expect(avisosCompradores()).toHaveTextContent(MENSAJES.errorRedPrueba);
+    expect(avisosCompradores()).not.toHaveTextContent("Failed to fetch");
+  });
+
+  it("si se corta la red durante la prueba avisa, reintenta y retira el aviso al volver", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse(AHORA_SERVIDOR));
+    let sinRed = true;
+    const { avanzar } = montar(
+      { ok: true, valor: salaConPrueba({ siguiente_en: AHORA_SERVIDOR }, []) },
+      {
+        avanzar: async () => {
+          if (sinRed) throw new TypeError("Failed to fetch");
+          return { ok: true, valor: salaConPrueba({ siguiente_en: "2026-11-26T10:00:09.000Z" }) };
+        },
+      },
+    );
+    await pasar(300);
+    expect(avisosCompradores()).toHaveTextContent(MENSAJES.reintentandoCompradores);
+
+    sinRed = false;
+    await pasar(3000);
+    expect(avanzar).toHaveBeenCalledTimes(2);
+    expect(avisosCompradores()).toBeEmptyDOMElement();
+    expect(asiento("Fila B, asiento 4, ocupado")).toBeInTheDocument();
+  });
+});
+
+describe("SalaReservas · prueba que termina sin red", () => {
+  it("al cumplir los 5 minutos cambia el aviso de reintento por uno que dice cómo ver el resultado", async () => {
+    vi.useFakeTimers();
+    // La prueba empezó hace 4 min 58 s y no hay red.
+    vi.setSystemTime(Date.parse(AHORA_SERVIDOR) + 298_000);
+    const { avanzar } = montar(
+      {
+        ok: true,
+        valor: {
+          ...salaConPrueba({ siguiente_en: AHORA_SERVIDOR }, []),
+          ahora: new Date(Date.parse(AHORA_SERVIDOR) + 298_000).toISOString(),
+        },
+      },
+      {
+        avanzar: async () => {
+          throw new TypeError("Failed to fetch");
+        },
+      },
+    );
+    const avisosCompradores = () =>
+      screen.getByRole("status", { name: "Avisos de los compradores" });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    expect(avisosCompradores()).toHaveTextContent(MENSAJES.reintentandoCompradores);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(avisosCompradores()).toHaveTextContent(MENSAJES.pruebaSinConexion);
+    expect(avisosCompradores()).not.toHaveTextContent(MENSAJES.reintentandoCompradores);
+    expect(screen.getByText("Detenida")).toBeInTheDocument();
+    const llamadas = avanzar.mock.calls.length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    expect(avanzar).toHaveBeenCalledTimes(llamadas);
+  });
+});
+
+describe("SalaReservas · «Saltar a los asientos»", () => {
+  const ENFOCABLES = "a[href], button, input, select, textarea, [tabindex]";
+
+  /** Lo que hace el navegador al seguir el enlace: el siguiente Tab sale desde el destino. */
+  function siguienteTabDesde(destino: HTMLElement): HTMLElement | undefined {
+    return [...document.querySelectorAll<HTMLElement>(ENFOCABLES)]
+      .filter((elemento) => elemento.tabIndex >= 0 && !elemento.hasAttribute("disabled"))
+      .find(
+        (elemento) =>
+          destino.contains(elemento) ||
+          Boolean(destino.compareDocumentPosition(elemento) & Node.DOCUMENT_POSITION_FOLLOWING),
+      );
+  }
+
+  it("el destino es el plano y el siguiente Tab llega al asiento activo, no al panel", () => {
+    montar({ ok: true, valor: salaConPrueba() });
+    const destino = document.getElementById(ID_PLANO);
+    expect(destino).not.toBeNull();
+    if (!destino) return;
+    expect(
+      within(destino).getByRole("group", { name: /Plano de asientos/ }),
+    ).toBeInTheDocument();
+
+    // El panel de compradores queda antes del destino: el salto se lo salta.
+    const panel = screen.getByRole("region", { name: "Llena la sala." });
+    expect(panel.compareDocumentPosition(destino) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    expect(siguienteTabDesde(destino)).toBe(asiento("Fila A, asiento 1, libre"));
+  });
+
+  it("si la sala no se ha podido leer, el destino es el aviso de error", () => {
+    montar({ ok: false, error: MENSAJES.errorInesperado });
+    expect(screen.getByRole("alert")).toHaveAttribute("id", ID_PLANO);
   });
 });
