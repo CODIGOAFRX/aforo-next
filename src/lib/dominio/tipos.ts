@@ -21,6 +21,8 @@ export const ASIENTOS_POR_COMPRADOR = [0, 1, 2] as const;
 export type AsientosPorComprador = (typeof ASIENTOS_POR_COMPRADOR)[number];
 export const MAX_GRUPO_ALEATORIO = 3;
 export const DURACION_PRUEBA_MS = 5 * 60 * 1000;
+export const MAX_PRUEBAS_POR_VENTANA = 5;
+export const VENTANA_PRUEBAS_MS = 5 * 60 * 60 * 1000;
 
 export type Origen = "TU" | "AUTOMATICO";
 export type EstadoPrueba = "EN_CURSO" | "COMPLETADA" | "DETENIDA";
@@ -62,6 +64,20 @@ export interface Intento {
   creado_en: string;
 }
 
+/**
+ * Estado completo de la sala tal como lo devuelven las funciones SQL (`estado_sala`, `reservar`…).
+ * `reservas` trae todas las del visitante (también las caducadas, que cuentan para el límite) y
+ * las automáticas vigentes; `ahora` es la hora de la base de datos.
+ */
+export interface Sala {
+  ahora: string;
+  reservas: Reserva[];
+  prueba: Prueba | null;
+  intentos: Intento[];
+  pruebas_restantes: number;
+  pruebas_disponibles_en: string | null;
+}
+
 /** Un asiento del plano tal como lo ve el visitante. */
 export interface Asiento {
   id: number;
@@ -78,4 +94,11 @@ export const MENSAJES = {
   ocupado: "Alguno de los asientos ya está ocupado.",
   configuracionInvalida:
     "Usa de 1 a 30 compradores, intervalos de 1, 2 o 5 segundos y grupos aleatorios, de uno o de dos.",
+  pruebaEnCurso: "Ya hay una prueba en curso.",
+  limitePruebas: "Has usado las cinco pruebas. Podrás volver a probar dentro de unas horas.",
+  pruebaNoEncontrada: "Prueba no encontrada.",
+  sinSesion: "Tu sesión ha caducado. Recarga la página.",
+  sesionNoDisponible:
+    "No se ha podido abrir tu sesión de demostración. Recarga la página en unos segundos.",
+  errorInesperado: "No se ha podido completar la operación. Inténtalo de nuevo en unos segundos.",
 } as const;

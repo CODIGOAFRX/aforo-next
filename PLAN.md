@@ -42,7 +42,7 @@ El orquestador marca cada tarea al aprobarla: `[x]`, con las rondas que ha neces
 - **Aceptación:** pruebas que cubren los límites (0, 1, 6 y 7 asientos; ids 0, 1, 60 y 61; repetidos;
   grupos que cruzarían de fila; reservas justo en el instante de caducar).
 
-### [ ] t03 · Base de datos y sesión (necesita al usuario)
+### [x] t03 · Base de datos y sesión (necesita al usuario) (aprobada en 1 ronda)
 - `supabase/migrations/0001_aforo.sql`:
   - tablas `reservas` (id, user_id, asientos int[], origen 'TU'|'AUTOMATICO', creada_en, expira_en),
     `pruebas` (id, user_id, compradores, intervalo_s, asientos_por_comprador, completados, estado,
@@ -84,6 +84,8 @@ El orquestador marca cada tarea al aprobarla: `[x]`, con las rondas que ha neces
 - Al recargar la página, la prueba en curso y su actividad se recuperan del servidor.
 - **Aceptación:** 30 compradores con grupos de 2 llenan el plano sin solapes y sin aparecer en «Tus
   reservas».
+- Nota de t03: con grupos de 2 elegidos al azar, como en la original, pueden quedar asientos sueltos sin
+  pareja («Sin disponibilidad»). La migración 0001 ya está aplicada: cualquier cambio de SQL va en 0002.
 
 ### [ ] t06 · Tiempo real entre pestañas
 - Suscripción a Supabase Realtime (`postgres_changes` en `reservas` e `intentos`, filtrado por usuario)
