@@ -66,7 +66,7 @@ El orquestador marca cada tarea al aprobarla: `[x]`, con las rondas que ha neces
 - **Aceptación:** las pruebas simulan el cliente; hay un script `supabase/pruebas/concurrencia.sql`
   que demuestra que dos llamadas a `reservar` con el mismo asiento dan una reserva y un error.
 
-### [ ] t04 · Plano y reservas
+### [x] t04 · Plano y reservas (aprobada en 2 rondas)
 - Plano de 60 asientos (escenario arriba, filas A–F), accesible por teclado.
 - Selección de 1–6 asientos, botón «Reservar», reserva de 5 minutos con cuenta atrás que usa la hora
   del servidor.

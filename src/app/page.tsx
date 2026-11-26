@@ -1,9 +1,13 @@
+import { Suspense } from "react";
+import { CargandoSala, SalaServidor } from "@/components/sala/SalaServidor";
 import styles from "./page.module.css";
 
-// Página provisional: el plano de asientos y los compradores llegan en tareas posteriores.
 export default function Inicio() {
   return (
     <>
+      <a className={styles.saltar} href="#asientos">
+        Saltar a los asientos
+      </a>
       <header className={styles.cabecera}>
         <p className={styles.marca}>
           AFORO<span aria-hidden="true">·</span>
@@ -24,6 +28,20 @@ export default function Inicio() {
           <p className={styles.aviso} role="note">
             Concierto y compra de demostración
           </p>
+        </section>
+
+        <section id="asientos" className={styles.reserva} aria-labelledby="reserva-titulo">
+          <div className={styles.cabeceraSeccion}>
+            <div>
+              <p className={styles.antetitulo}>01 / PLANO DE LA SALA</p>
+              <h2 id="reserva-titulo">Selecciona tus asientos.</h2>
+            </div>
+            <p>Hasta seis por reserva. Se liberan solos a los cinco minutos.</p>
+          </div>
+          {/* La sala depende de la sesión (cookies): se lee en cada petición y llega por streaming. */}
+          <Suspense fallback={<CargandoSala />}>
+            <SalaServidor />
+          </Suspense>
         </section>
       </main>
     </>

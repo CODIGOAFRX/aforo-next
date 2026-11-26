@@ -1,8 +1,15 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// La sala real es un componente de servidor asíncrono que lee Supabase; aquí basta con su hueco.
+vi.mock("@/components/sala/SalaServidor", () => ({
+  SalaServidor: () => <div data-testid="sala">Sala</div>,
+  CargandoSala: () => <p role="status">Cargando</p>,
+}));
+
 import Inicio from "./page";
 
-describe("Página de inicio provisional", () => {
+describe("Página de inicio", () => {
   it("muestra la cabecera con la marca AFORO", () => {
     render(<Inicio />);
     const cabecera = screen.getByRole("banner");
@@ -27,6 +34,16 @@ describe("Página de inicio provisional", () => {
     const { container } = render(<Inicio />);
     expect(container.textContent).not.toMatch(
       /get started|page\.tsx|Deploy Now|Documentation|Templates|Next\.js/i,
+    );
+  });
+
+  it("tiene la sección del plano con su titular y un enlace para saltar a ella", () => {
+    render(<Inicio />);
+    const seccion = screen.getByRole("region", { name: "Selecciona tus asientos." });
+    expect(within(seccion).getByTestId("sala")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Saltar a los asientos" })).toHaveAttribute(
+      "href",
+      "#asientos",
     );
   });
 });

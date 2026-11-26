@@ -92,6 +92,9 @@ export const MENSAJES = {
   seleccionInvalida: "Selecciona entre uno y seis asientos distintos.",
   limiteReservas: "Has alcanzado las diez reservas de esta sesión de demostración.",
   ocupado: "Alguno de los asientos ya está ocupado.",
+  maximoSeleccion: "Puedes elegir hasta seis asientos por reserva.",
+  asientoOcupado: "Ese asiento ya está ocupado. Elige uno libre.",
+  asientoTuyo: "Ese asiento ya es tuyo: lo tienes en «Tus reservas».",
   configuracionInvalida:
     "Usa de 1 a 30 compradores, intervalos de 1, 2 o 5 segundos y grupos aleatorios, de uno o de dos.",
   pruebaEnCurso: "Ya hay una prueba en curso.",
@@ -101,4 +104,9 @@ export const MENSAJES = {
   sesionNoDisponible:
     "No se ha podido abrir tu sesión de demostración. Recarga la página en unos segundos.",
   errorInesperado: "No se ha podido completar la operación. Inténtalo de nuevo en unos segundos.",
+  salaCargada: "Plano cargado. Ya puedes elegir asientos.",
+  salaActualizada: "Plano actualizado con los datos del servidor.",
+  errorRed: "No hay conexión con AFORO. Comprueba tu conexión y vuelve a intentarlo.",
+  errorRedReserva:
+    "No ha llegado la respuesta del servidor. Comprueba tu conexión y mira «Tus reservas» antes de volver a reservar.",
 } as const;

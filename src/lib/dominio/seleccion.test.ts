@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { calcularPlano } from "./plano";
 import {
+  alternarAsiento,
+  depurarSeleccion,
   evaluarReserva,
   reservasManualesRestantes,
   validarConfiguracionPrueba,
   validarSeleccion,
 } from "./seleccion";
-import { MENSAJES, type Origen, type Reserva } from "./tipos";
+import { MENSAJES, type Asiento, type EstadoAsiento, type Origen, type Reserva } from "./tipos";
 
 const AHORA = new Date("2026-11-26T12:00:00.000Z");
 const MS = AHORA.getTime();
@@ -172,5 +175,66 @@ describe("validarConfiguracionPrueba", () => {
   it("devuelve la configuración tipada", () => {
     expect(validarConfiguracionPrueba({ compradores: 30, intervalo_s: 5, asientos_por_comprador: 2 }))
       .toEqual({ ok: true, valor: { compradores: 30, intervalo_s: 5, asientos_por_comprador: 2 } });
+  });
+});
+
+describe("alternarAsiento", () => {
+  const asiento = (id: number, estado: EstadoAsiento = "LIBRE"): Asiento => ({
+    id,
+    fila: "A",
+    numero: id,
+    estado,
+  });
+
+  it("añade un asiento libre y devuelve la selección ordenada", () => {
+    expect(alternarAsiento([5, 2], asiento(3))).toEqual({ ok: true, valor: [2, 3, 5] });
+  });
+
+  it("quita un asiento que ya estaba elegido", () => {
+    expect(alternarAsiento([2, 3, 5], asiento(3))).toEqual({ ok: true, valor: [2, 5] });
+  });
+
+  it("deja quitar un asiento elegido aunque ya no esté libre", () => {
+    expect(alternarAsiento([2, 3], asiento(3, "OCUPADO"))).toEqual({ ok: true, valor: [2] });
+  });
+
+  it("permite llegar a seis asientos", () => {
+    expect(alternarAsiento([1, 2, 3, 4, 5], asiento(6))).toEqual({
+      ok: true,
+      valor: [1, 2, 3, 4, 5, 6],
+    });
+  });
+
+  it("no deja elegir un séptimo asiento", () => {
+    expect(alternarAsiento([1, 2, 3, 4, 5, 6], asiento(7))).toEqual({
+      ok: false,
+      error: MENSAJES.maximoSeleccion,
+    });
+  });
+
+  it("no deja elegir un asiento ocupado ni uno que ya es tuyo", () => {
+    expect(alternarAsiento([], asiento(4, "OCUPADO"))).toEqual({
+      ok: false,
+      error: MENSAJES.asientoOcupado,
+    });
+    expect(alternarAsiento([], asiento(4, "TUYO"))).toEqual({
+      ok: false,
+      error: MENSAJES.asientoTuyo,
+    });
+  });
+});
+
+describe("depurarSeleccion", () => {
+  it("quita los asientos que ya no están libres y conserva el resto", () => {
+    const plano = calcularPlano(
+      [reserva([3], MS + 60_000, "AUTOMATICO"), reserva([5], MS + 60_000, "TU")],
+      AHORA,
+    );
+    expect(depurarSeleccion([2, 3, 5, 9], plano)).toEqual([2, 9]);
+  });
+
+  it("si la reserva que lo ocupaba ha caducado, el asiento sigue elegido", () => {
+    const plano = calcularPlano([reserva([3], MS, "AUTOMATICO")], AHORA);
+    expect(depurarSeleccion([3], plano)).toEqual([3]);
   });
 });

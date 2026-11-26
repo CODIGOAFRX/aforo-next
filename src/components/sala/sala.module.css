@@ -1,0 +1,579 @@
+/*
+ * Plano, selección y «Tus reservas». Sigue el lenguaje de ../AFORO/docs/design.md: trazos finos,
+ * selección casi negra, libres en blanco, ocupados rayados con «×» y los tuyos en oliva con «✓».
+ * El estado nunca depende sólo del color: cada uno lleva su símbolo y su nombre accesible.
+ */
+
+.reservas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 28px;
+  align-items: start;
+}
+
+.recinto {
+  min-width: 0;
+  background: #f1f2eb;
+  border: 1px solid #daddd2;
+  padding: 24px;
+}
+
+.escenario {
+  max-width: 370px;
+  margin: 14px auto 29px;
+  text-align: center;
+  border-top: 3px solid #888f7d;
+  padding: 13px 0;
+  background: linear-gradient(#e2e5d9, transparent);
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+
+.escenario span {
+  display: block;
+  font-size: 8px;
+  margin-top: 8px;
+  color: #5f6656;
+  letter-spacing: 1.5px;
+}
+
+.plano {
+  display: grid;
+  gap: 9px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: 18px repeat(10, minmax(0, 1fr));
+  gap: 7px;
+  align-items: center;
+}
+
+.letraFila {
+  font-size: 11px;
+  color: #5c6452;
+}
+
+.asiento {
+  position: relative;
+  height: 34px;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid #a9b19b;
+  border-radius: 3px 3px 7px 7px;
+  background: #fafbf7;
+  color: #404a36;
+  font-size: 11px;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.1s ease;
+}
+
+/* Pasillo central entre el 5 y el 6 (el primer hijo de la fila es la letra). */
+.fila .asiento:nth-child(6) {
+  margin-right: 5px;
+}
+
+.asiento:focus-visible {
+  z-index: 1;
+  outline-offset: 2px;
+}
+
+.asiento[data-estado="libre"]:hover {
+  border-color: #313d29;
+  background: #d6dfc8;
+}
+
+.asiento[data-estado="libre"]:active {
+  transform: scale(0.94);
+}
+
+/* Elegido: relleno oscuro y un filete interior claro, que se distingue también sin color. */
+.asiento[data-elegido] {
+  background: #313d29;
+  border-color: #313d29;
+  color: #fff;
+  box-shadow: inset 0 0 0 2px #fafbf7;
+}
+
+.asiento[data-elegido]:hover {
+  background: #424c3e;
+}
+
+.asiento[data-estado="ocupado"] {
+  background: repeating-linear-gradient(45deg, #e0e3d9, #e0e3d9 3px, #f1f2eb 3px, #f1f2eb 6px);
+  border-color: #c3c9b6;
+  color: #4a5240;
+  font-size: 14px;
+}
+
+.asiento[data-estado="tuyo"] {
+  background: var(--oliva);
+  border-color: var(--oliva);
+  color: #fff;
+  font-size: 13px;
+}
+
+/* Un asiento elegido que ha dejado de estar libre (otra pestaña se ha adelantado). */
+.asiento[data-estado="ocupado"][data-elegido],
+.asiento[data-estado="tuyo"][data-elegido] {
+  box-shadow: none;
+  border: 2px solid #963d20;
+}
+
+.asiento[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.ayudaTeclado {
+  margin: 18px auto 0;
+  max-width: 480px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #5f6656;
+}
+
+.leyenda {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 19px;
+  font-size: 11px;
+  color: #4f5745;
+}
+
+.leyenda li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* Muestras de la leyenda: reutilizan los estilos del asiento a escala pequeña. */
+.muestra {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid #a9b19b;
+  border-radius: 2px 2px 5px 5px;
+  background: #fafbf7;
+  color: #404a36;
+  font-size: 9px;
+  font-style: normal;
+}
+
+.muestra[data-elegido] {
+  background: #313d29;
+  border-color: #313d29;
+  color: #fff;
+  box-shadow: inset 0 0 0 2px #fafbf7;
+}
+
+.muestra[data-estado="ocupado"] {
+  background: repeating-linear-gradient(45deg, #e0e3d9, #e0e3d9 3px, #f1f2eb 3px, #f1f2eb 6px);
+  border-color: #c3c9b6;
+  color: #4a5240;
+  font-size: 12px;
+}
+
+.muestra[data-estado="tuyo"] {
+  background: var(--oliva);
+  border-color: var(--oliva);
+  color: #fff;
+  font-size: 11px;
+}
+
+.pie {
+  text-align: center;
+  font-size: 11px;
+  color: #5f6656;
+  margin: 18px 0 0;
+}
+
+/* Resumen de la selección */
+
+.resumen {
+  min-width: 0;
+  border: 1px solid #daddd2;
+  padding: 26px;
+}
+
+.antetitulo {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.7px;
+}
+
+.resumen h3 {
+  font-size: 30px;
+  line-height: 1.1;
+  letter-spacing: -1px;
+  margin: 20px 0 14px;
+}
+
+.suave {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--texto-suave);
+  margin-bottom: 0;
+}
+
+.elegidos {
+  list-style: none;
+  margin: 0;
+  min-height: 74px;
+  padding: 15px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 6px;
+}
+
+.elegidos button {
+  background: #eef0e8;
+  border: 1px solid #cbd2be;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--texto);
+}
+
+.elegidos button:hover {
+  border-color: #313d29;
+}
+
+.elegidos button span {
+  margin-left: 8px;
+}
+
+.vacio {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--texto-tenue);
+}
+
+.principal {
+  width: 100%;
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 30px;
+  padding: 18px 23px;
+  border: 1px solid var(--tinta);
+  background: var(--tinta);
+  color: #fff;
+  font-size: 13px;
+  transition:
+    background-color 0.2s ease,
+    transform 0.1s ease;
+}
+
+.principal span {
+  font-size: 20px;
+}
+
+.principal:hover:not([aria-disabled="true"]) {
+  background: var(--tinta-hover);
+}
+
+.principal:active:not([aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+
+.principal[aria-disabled="true"] {
+  cursor: not-allowed;
+  background: #dce0d5;
+  border-color: #dce0d5;
+  color: #4f5547;
+}
+
+.limite {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid #963d20;
+  background: #f6ece5;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.cifras {
+  margin: 22px 0 0;
+  display: grid;
+  gap: 14px;
+  border-top: 1px solid #daddd2;
+  padding-top: 19px;
+}
+
+.cifras div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cifras dt {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--texto-suave);
+}
+
+.cifras dd {
+  margin: 0;
+  font-family: var(--fuente-titular);
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cifras dd span {
+  font-size: 18px;
+  color: var(--texto-tenue);
+}
+
+/* Mensajes */
+
+/* La región de avisos existe siempre (vacía no ocupa sitio) para que el lector de pantalla
+   anuncie los mensajes que aparecen dentro. */
+.mensaje {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 15px;
+  margin: 20px 0;
+  padding: 16px 18px;
+  border-left: 3px solid #566449;
+  background: #eef1e7;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.mensaje p {
+  margin: 0;
+}
+
+.mensaje[data-tipo="error"] {
+  border-left-color: #963d20;
+  background: #f6ece5;
+}
+
+.mensaje[data-tipo="aviso"] {
+  border-left-color: #7d6a2c;
+  background: #f3f0e3;
+}
+
+.botonTexto {
+  border: 0;
+  border-bottom: 1px solid #6f7766;
+  background: transparent;
+  padding: 3px;
+  font-size: 12px;
+  color: var(--texto);
+}
+
+.botonTexto[aria-disabled="true"] {
+  cursor: progress;
+  color: var(--texto-suave);
+}
+
+.cargando {
+  margin: 0;
+  padding: 18px;
+  border-left: 3px solid #566449;
+  background: #eef1e7;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* Tus reservas */
+
+.tusReservas {
+  margin-top: 40px;
+}
+
+.cabeceraBloque {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px 25px;
+  margin-bottom: 18px;
+}
+
+.cabeceraBloque h3 {
+  font-size: 28px;
+  margin: 0;
+}
+
+.contador {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.contador strong {
+  color: var(--texto);
+}
+
+.billetes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.billete {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid #d6dbcb;
+  background: #fff;
+}
+
+.billete[data-estado="caducada"] {
+  background: transparent;
+  border-style: dashed;
+  color: var(--texto-suave);
+}
+
+.billeteIcono {
+  font-family: var(--fuente-titular);
+  font-size: 40px;
+  background: #e7ebdf;
+  padding: 12px;
+}
+
+.billeteDatos {
+  min-width: 0;
+}
+
+.billeteDatos .antetitulo {
+  font-size: 9px;
+  margin-bottom: 8px;
+}
+
+.billete h4 {
+  font-family: var(--fuente-titular);
+  font-weight: 400;
+  font-size: 24px;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.referencia {
+  margin: 0;
+  font-size: 10px;
+  color: var(--texto-tenue);
+}
+
+.billeteTiempo {
+  margin-left: auto;
+  min-width: 130px;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  text-align: right;
+}
+
+.billeteTiempo strong {
+  font-family: var(--fuente-titular);
+  font-weight: 400;
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+
+.billeteTiempo > span:last-child {
+  font-size: 10px;
+  color: var(--texto-tenue);
+}
+
+.estadoReserva {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border: 1px solid currentColor;
+}
+
+.billete[data-estado="vigente"] .estadoReserva {
+  color: var(--oliva);
+}
+
+.nota {
+  margin: 14px 0 0;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--texto-tenue);
+}
+
+@media (max-width: 1000px) {
+  .reservas {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 18px;
+  }
+
+  .recinto {
+    padding: 18px;
+  }
+
+  .fila {
+    gap: 4px;
+  }
+}
+
+@media (max-width: 760px) {
+  .reservas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recinto {
+    padding: 18px 12px;
+  }
+
+  .fila {
+    grid-template-columns: 13px repeat(10, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .plano {
+    gap: 10px;
+  }
+
+  .fila .asiento:nth-child(6) {
+    margin-right: 0;
+  }
+
+  .resumen {
+    padding: 24px;
+  }
+
+  .elegidos {
+    min-height: 40px;
+  }
+
+  .billete {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 15px;
+  }
+
+  .billeteIcono {
+    display: none;
+  }
+
+  .billeteTiempo {
+    min-width: 100px;
+  }
+
+  .billeteTiempo strong {
+    font-size: 26px;
+  }
+}

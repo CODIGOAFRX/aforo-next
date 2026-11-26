@@ -9,6 +9,7 @@ import {
   MENSAJES,
   MIN_ASIENTOS_POR_RESERVA,
   MIN_COMPRADORES,
+  type Asiento,
   type AsientosPorComprador,
   type IntervaloS,
   type Reserva,
@@ -27,6 +28,31 @@ export function validarSeleccion(ids: readonly number[]): Resultado<number[]> {
     ids.every(esIdAsiento);
   if (!valida) return { ok: false, error: MENSAJES.seleccionInvalida };
   return { ok: true, valor: [...ids].sort((a, b) => a - b) };
+}
+
+/**
+ * Añade o quita un asiento de la selección (todavía sin reservar). Sólo se pueden añadir asientos
+ * libres en el plano que ve el visitante, y como mucho seis. Devuelve la selección ordenada.
+ */
+export function alternarAsiento(
+  seleccion: readonly number[],
+  asiento: Asiento,
+): Resultado<number[]> {
+  if (seleccion.includes(asiento.id)) {
+    return { ok: true, valor: seleccion.filter((id) => id !== asiento.id) };
+  }
+  if (asiento.estado === "OCUPADO") return { ok: false, error: MENSAJES.asientoOcupado };
+  if (asiento.estado === "TUYO") return { ok: false, error: MENSAJES.asientoTuyo };
+  if (seleccion.length >= MAX_ASIENTOS_POR_RESERVA) {
+    return { ok: false, error: MENSAJES.maximoSeleccion };
+  }
+  return { ok: true, valor: [...seleccion, asiento.id].sort((a, b) => a - b) };
+}
+
+/** Quita de la selección los asientos que ya no están libres en el plano (tras recargar la sala). */
+export function depurarSeleccion(seleccion: readonly number[], plano: readonly Asiento[]): number[] {
+  const libres = new Set(plano.filter((asiento) => asiento.estado === "LIBRE").map((a) => a.id));
+  return seleccion.filter((id) => libres.has(id));
 }
 
 /** Reservas manuales que le quedan a la sesión. Las caducadas también cuentan. */
