@@ -6,6 +6,7 @@ import { HistorialTareas } from "@/components/proceso/HistorialTareas";
 import { leerHistorialDelRepositorio } from "@/lib/proceso/archivos";
 import { contar, rangoDirectrices } from "@/lib/proceso/historial";
 import { enlaceArchivo, enlaceCarpeta } from "@/lib/repositorio";
+import { ARCHIVO_EXTRACTO, EXTRACTO_SQL } from "./extracto";
 import styles from "./como-esta-hecho.module.css";
 
 const DESCRIPCION =
@@ -23,26 +24,6 @@ export const metadata: Metadata = {
     description: DESCRIPCION,
   },
 };
-
-const EXTRACTO_SQL = `-- Extracto de reservar() en supabase/migrations/0001_aforo.sql
--- 1. Una operación por sala a la vez: la segunda espera aquí.
-perform pg_advisory_xact_lock(hashtextextended('aforo:' || v_usuario::text, 0));
-
--- 2. Nueva lectura, con el bloqueo tomado y la hora de PostgreSQL.
-if exists (
-  select 1
-  from public.reservas r
-  where r.user_id = v_usuario
-    and r.expira_en > now()
-    and r.asientos && v_asientos
-) then
-  raise exception using errcode = 'AFO03',
-    message = 'Alguno de los asientos ya está ocupado.';
-end if;
-
--- 3. Decide y escribe en la misma transacción.
-insert into public.reservas (user_id, asientos, origen, creada_en, expira_en)
-values (v_usuario, v_asientos, 'TU', now(), now() + interval '5 minutes');`;
 
 const PASOS_DECISION = [
   {
@@ -161,7 +142,7 @@ const FALLOS_REALES = [
     directriz: "D19",
     informe: "t04-ronda1.md",
     texto:
-      "Al pulsar «Reservar 5 minutos» con el teclado, el botón se desactivaba y el foco caía en el body. En la ronda 2 los botones usan aria-disabled y el foco se queda donde estaba. En esa misma ronda se tradujo un rótulo del escenario que se había quedado en inglés (D17).",
+      "Al pulsar «Reservar 5 minutos» con el teclado, el botón se desactivaba y el foco caía en el body. En la ronda 2, «Reservar 5 minutos», «Consultar de nuevo» y «Volver a intentar» usan aria-disabled y el foco se queda en el botón. Al quitar un asiento de la selección, el foco pasa al siguiente de la lista, si no hay al anterior, y si era el único, a ese asiento en el plano. Cuando la consulta va bien, el foco pasa al aviso. En esa misma ronda se tradujo un rótulo del escenario que se había quedado en inglés (D17).",
   },
   {
     cuando: "t05 · ronda 1",
@@ -291,17 +272,23 @@ export default function ComoEstaHecho() {
                 ))}
               </ol>
             </figure>
-            {/* Enfocable para poder desplazar el código con el teclado cuando no cabe a lo ancho. */}
-            <div
-              className={styles.codigo}
-              role="region"
-              aria-label="Extracto de la función reservar"
-              tabIndex={0}
-            >
-              <pre>
-                <code>{EXTRACTO_SQL}</code>
-              </pre>
-            </div>
+            <figure className={styles.figuraCodigo}>
+              <figcaption className={styles.cabeceraPanel}>
+                <span className={styles.rutaCodigo}>{ARCHIVO_EXTRACTO} · reservar()</span>
+                <span>«…» MARCA LO OMITIDO</span>
+              </figcaption>
+              {/* Enfocable para poder desplazar el código con el teclado cuando no cabe a lo ancho. */}
+              <div
+                className={styles.codigo}
+                role="region"
+                aria-label="Extracto de la función reservar"
+                tabIndex={0}
+              >
+                <pre>
+                  <code>{EXTRACTO_SQL}</code>
+                </pre>
+              </div>
+            </figure>
           </div>
         </section>
 

@@ -235,6 +235,21 @@
   color: var(--texto);
 }
 
+.figuraCodigo {
+  margin: 0;
+  min-width: 0;
+}
+
+.figuraCodigo .cabeceraPanel {
+  margin-bottom: 10px;
+}
+
+/* La ruta es una sola palabra larga: puede partirse en pantallas estrechas. */
+.rutaCodigo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .codigo {
   overflow-x: auto;
   background: var(--tinta);

@@ -103,7 +103,7 @@ El orquestador marca cada tarea al aprobarla: `[x]`, con las rondas que ha neces
 - Repaso a 390 px y a 1440 px, estados vacíos y de error, `prefers-reduced-motion`, metadatos e icono.
 - **Aceptación:** D17–D22 se cumplen en todas las rutas.
 
-### [ ] t08 · Publicación (necesita al usuario)
+### [x] t08 · Publicación (necesita al usuario) (aprobada en 1 ronda)
 - README: qué es, la URL de producción, el stack, cómo arrancarla en local, la sección «Cómo trabajan los
   agentes» y una tabla con cada tarea, sus rondas y el informe correspondiente.
 - **Paso del usuario**: crear el repositorio en GitHub (público), importarlo en Vercel, añadir las

@@ -65,6 +65,27 @@ describe("Cómo está hecho", () => {
     expect(seccion).toHaveTextContent("Alguno de los asientos ya está ocupado.");
   });
 
+  it("enseña el extracto de reservar() con su archivo y lo omitido marcado", () => {
+    render(<ComoEstaHecho />);
+    const codigo = screen.getByRole("region", { name: "Extracto de la función reservar" });
+    expect(codigo).toHaveAttribute("tabindex", "0");
+    expect(codigo).toHaveTextContent("pg_advisory_xact_lock");
+    expect(codigo).toHaveTextContent("…");
+    const figura = codigo.closest("figure");
+    expect(figura).not.toBeNull();
+    expect(figura).toHaveTextContent("supabase/migrations/0001_aforo.sql · reservar()");
+    expect(figura).toHaveTextContent("«…» MARCA LO OMITIDO");
+  });
+
+  it("el fallo de t04 dice adónde va el foco en cada caso", () => {
+    render(<ComoEstaHecho />);
+    const fallo = screen.getByText(/el foco caía en el body/);
+    expect(fallo).toHaveTextContent("el foco se queda en el botón");
+    expect(fallo).toHaveTextContent("el foco pasa al siguiente de la lista");
+    expect(fallo).toHaveTextContent("a ese asiento en el plano");
+    expect(fallo).toHaveTextContent("el foco pasa al aviso");
+  });
+
   it("explica los tres agentes y enlaza su archivo de instrucciones", () => {
     render(<ComoEstaHecho />);
     const seccion = screen.getByRole("region", { name: /Tres agentes/ });

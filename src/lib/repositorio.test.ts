@@ -18,4 +18,11 @@ describe("enlaces al repositorio", () => {
   it("sale todo de una única URL base sin barra final", () => {
     expect(URL_REPOSITORIO).toMatch(/^https:\/\/github\.com\/[^/]+\/[^/]+$/);
   });
+
+  it("apunta al repositorio público del proyecto", () => {
+    expect(URL_REPOSITORIO).toBe("https://github.com/CODIGOAFRX/aforo-next");
+    expect(enlaceArchivo("README.md")).toBe(
+      "https://github.com/CODIGOAFRX/aforo-next/blob/HEAD/README.md",
+    );
+  });
 });
